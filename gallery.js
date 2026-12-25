@@ -1,6 +1,8 @@
 import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
 import { getAuth, signInWithCustomToken, signInAnonymously, GoogleAuthProvider, signInWithPopup, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
-import { getFirestore, doc, getDoc, setDoc, updateDoc, deleteDoc, onSnapshot, collection, addDoc } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+import { getFirestore, doc, getDoc, setDoc, deleteDoc, onSnapshot, collection, addDoc } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+import { setLight, setStages, youtubeId, parseSpecs } from "./stage.js";
+import { SAMPLE_PROJECT } from "./sample.js";
 
 const appId = typeof __app_id !== 'undefined' ? __app_id : 'demo-portfolio';
 const firebaseConfig = typeof __firebase_config !== 'undefined' ? JSON.parse(__firebase_config) : {
@@ -16,6 +18,20 @@ const firebaseConfig = typeof __firebase_config !== 'undefined' ? JSON.parse(__f
 const app = initializeApp(firebaseConfig);
 const db = getFirestore(app);
 const auth = getAuth(app);
+
+const STAGES = [
+    { key: 'clay', en: 'Clay', ko: '클레이' },
+    { key: 'wire', en: 'Wireframe', ko: '와이어프레임' },
+    { key: 'texture', en: 'Texture', ko: '텍스처' },
+    { key: 'final', en: 'Final', ko: '최종' }
+];
+// 저장 항목 이름과 관리자 창 입력칸
+const PROJECT_FIELDS = {
+    category: 'project-category-input', title: 'project-title-input', mainImg: 'project-mainimg-input',
+    description: 'project-desc-input', descriptionKo: 'project-desc-ko-input',
+    specs: 'project-specs-input', specsKo: 'project-specs-ko-input',
+    normalImg: 'project-normal-input', videoUrl: 'project-video-input'
+};
 
 let isAdmin = false;
 let globalProjects = {};
@@ -147,9 +163,10 @@ function startListeners() {
 
     const projectsCol = collection(db, 'artifacts', appId, 'public', 'data', 'portfolio');
     unsubscribeProjects = onSnapshot(projectsCol, (snapshot) => {
-        const projectsArray = [];
-        snapshot.forEach(doc => { projectsArray.push({ id: doc.id, ...doc.data() }); });
-        
+        const projects = { [SAMPLE_PROJECT.id]: SAMPLE_PROJECT };
+        snapshot.forEach(doc => { projects[doc.id] = { ...projects[doc.id], id: doc.id, ...doc.data() }; });
+        const projectsArray = Object.values(projects).filter(p => !p.deleted);
+
         projectsArray.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
         globalProjects = {};
         projectsArray.forEach(p => globalProjects[p.id] = p);
@@ -247,6 +264,11 @@ function populateProjectView(projectId) {
 
     document.getElementById('pv-more').innerHTML = Object.values(globalProjects).filter(p => p.id !== projectId).map(projectCard).join('');
 
+    setLight(data.normalImg);
+    setStages(STAGES.map(({ key, en, ko }) => ({ url: data.stages?.[key], en, ko })).filter(stage => stage.url));
+    renderVideo(youtubeId(data.videoUrl));
+    renderSpecs((window.isKorean && data.specsKo) || data.specs);
+
     const galleryContainer = document.getElementById('pv-gallery');
     galleryContainer.innerHTML = ''; 
     if (data.gallery && Array.isArray(data.gallery)) {
@@ -260,6 +282,24 @@ function populateProjectView(projectId) {
             `;
         });
     }
+}
+
+function renderVideo(id) {
+    const container = document.getElementById('pv-video');
+    if ((container.dataset.id || '') === id) return; // 언어를 바꿔도 재생이 끊기지 않게 함
+    container.dataset.id = id;
+    container.innerHTML = id && `<iframe src="https://www.youtube-nocookie.com/embed/${id}" title="Turntable" loading="lazy" allow="fullscreen; encrypted-media; picture-in-picture" referrerpolicy="strict-origin-when-cross-origin" class="w-full aspect-video rounded-xl bg-panel"></iframe>`;
+}
+
+function renderSpecs(text) {
+    document.getElementById('pv-specs').replaceChildren(...parseSpecs(text).map(([name, value]) => {
+        const row = document.createElement('div');
+        row.className = 'flex justify-between gap-6 py-2.5 border-b border-line';
+        row.innerHTML = '<dt class="shrink-0"></dt><dd class="text-right font-semibold text-bright"></dd>';
+        row.firstChild.textContent = name;
+        row.lastChild.textContent = value;
+        return row;
+    }));
 }
 
 // 작품 이미지를 누르면 전체 화면 확대 뷰어(PhotoSwipe)로 연다
@@ -299,6 +339,8 @@ window.closeProject = function(callback) {
     projectView.classList.remove('view-active');
     projectView.classList.add('view-hidden');
     setTimeout(() => {
+        setLight();
+        renderVideo('');
         mainView.classList.remove('view-hidden');
         mainView.classList.add('view-active');
         if(callback && typeof callback === 'function') callback();
@@ -384,27 +426,11 @@ window.openEditProject = function(projectId) {
     document.getElementById('project-id-input').value = projectId || "";
     document.getElementById('gallery-fields-container').innerHTML = '';
     
-    if (isEdit && globalProjects[projectId]) {
-        const p = globalProjects[projectId];
-        document.getElementById('project-category-input').value = p.category || '';
-        document.getElementById('project-title-input').value = p.title || '';
-        document.getElementById('project-desc-input').value = p.description || '';
-        document.getElementById('project-desc-ko-input').value = p.descriptionKo || '';
-        
-        document.getElementById('project-mainimg-input').value = p.mainImg || '';
-        
-        if (p.gallery && Array.isArray(p.gallery)) {
-            p.gallery.forEach(g => window.addGalleryField(g.url, g.caption));
-        }
-    } else {
-        document.getElementById('project-category-input').value = '';
-        document.getElementById('project-title-input').value = '';
-        document.getElementById('project-desc-input').value = '';
-        document.getElementById('project-desc-ko-input').value = '';
-        document.getElementById('project-mainimg-input').value = '';
-        window.addGalleryField(); 
-    }
-    
+    const p = globalProjects[projectId] || {};
+    Object.entries(PROJECT_FIELDS).forEach(([key, inputId]) => { document.getElementById(inputId).value = p[key] || ''; });
+    STAGES.forEach(({ key }) => { document.getElementById(`project-stage-${key}`).value = p.stages?.[key] || ''; });
+    (p.gallery || [{}]).forEach(g => window.addGalleryField(g.url, g.caption));
+
     window.openModal('project-modal');
 };
 
@@ -414,7 +440,7 @@ window.addGalleryField = function(url = '', caption = '') {
     div.className = 'flex flex-col sm:flex-row gap-2 p-3 bg-panel rounded-lg';
 
     const urlPlace = window.isKorean ? "이미지 주소 (GitHub)" : "Image URL (GitHub)";
-    const capPlace = window.isKorean ? "캡션 (예: 와이어프레임 샷)" : "Caption (e.g. Wireframe)";
+    const capPlace = window.isKorean ? "설명 (예: 정면 샷)" : "Caption (e.g. Front view)";
 
     div.innerHTML = `
         <input type="text" placeholder="${urlPlace}" aria-label="${urlPlace}" class="gallery-url field sm:!w-1/2">
@@ -428,26 +454,51 @@ window.addGalleryField = function(url = '', caption = '') {
     container.appendChild(div);
 };
 
+// 입력창을 닫지 않고 잘못된 칸 옆에 안내를 띄워, 적던 내용이 사라지지 않게 함
+function rejectField(input, message) {
+    input.oninput = () => input.setCustomValidity('');
+    input.setCustomValidity(message);
+    input.reportValidity();
+}
+
+function imageLoads(url) {
+    return new Promise(resolve => {
+        const img = new Image();
+        img.onload = () => resolve(true);
+        img.onerror = () => resolve(false);
+        img.src = url;
+    });
+}
+
+// 열리지 않는 이미지 주소나, 설명만 적고 주소를 비운 칸을 찾는다
+async function findBadImageInput() {
+    const rows = [...document.getElementById('gallery-fields-container').children];
+    const noUrl = rows.find(row => row.querySelector('.gallery-cap').value.trim() && !row.querySelector('.gallery-url').value.trim());
+    if (noUrl) return noUrl.querySelector('.gallery-url');
+
+    const ids = [PROJECT_FIELDS.mainImg, PROJECT_FIELDS.normalImg, ...STAGES.map(({ key }) => `project-stage-${key}`)];
+    const inputs = [...ids.map(id => document.getElementById(id)), ...rows.map(row => row.querySelector('.gallery-url'))].filter(input => input.value.trim());
+    const loaded = await Promise.all(inputs.map(input => imageLoads(toImageUrl(input.value))));
+    return inputs.find((_, i) => !loaded[i]);
+}
+
 window.saveProject = async function() {
     if (!auth.currentUser || !isAdmin) return;
     
     const id = document.getElementById('project-id-input').value;
-    const category = document.getElementById('project-category-input').value.trim();
-    const title = document.getElementById('project-title-input').value.trim();
-    const desc = document.getElementById('project-desc-input').value.trim();
-    const descriptionKo = document.getElementById('project-desc-ko-input').value.trim();
-    const mainImg = toImageUrl(document.getElementById('project-mainimg-input').value);
-    
-    if(!title) {
-        window.showMessage(window.isKorean ? "입력 확인" : "Validation", window.isKorean ? "프로젝트 제목은 필수입니다." : "Project title is required.");
-        return;
-    }
+    const values = Object.fromEntries(Object.entries(PROJECT_FIELDS).map(([key, inputId]) => [key, document.getElementById(inputId).value.trim()]));
+
+    if (!values.title) return rejectField(document.getElementById(PROJECT_FIELDS.title), window.isKorean ? "프로젝트 제목은 필수입니다." : "Project title is required.");
+    if (values.videoUrl && !youtubeId(values.videoUrl)) return rejectField(document.getElementById(PROJECT_FIELDS.videoUrl), window.isKorean ? "유튜브 영상 주소가 아닙니다." : "This is not a YouTube video URL.");
 
     const btn = document.getElementById('save-project-btn');
     btn.textContent = window.isKorean ? "저장 중..." : "Saving...";
     btn.disabled = true;
 
     try {
+        const badImage = await findBadImageInput();
+        if (badImage) return rejectField(badImage, window.isKorean ? "이미지를 불러올 수 없습니다. GitHub에 푸시한 이미지의 주소인지 확인해 주세요." : "This image could not be loaded. Check that the URL points to an image pushed to GitHub.");
+
         const gallery = [];
         const fields = document.getElementById('gallery-fields-container').children;
         
@@ -458,13 +509,17 @@ window.saveProject = async function() {
         }
 
         const projectData = {
-            category, title, description: desc, descriptionKo, mainImg, gallery,
+            ...values,
+            mainImg: toImageUrl(values.mainImg),
+            normalImg: toImageUrl(values.normalImg),
+            stages: Object.fromEntries(STAGES.map(({ key }) => [key, toImageUrl(document.getElementById(`project-stage-${key}`).value)])),
+            gallery,
             updatedAt: Date.now()
         };
 
         if (id) {
             const docRef = doc(db, 'artifacts', appId, 'public', 'data', 'portfolio', id);
-            await updateDoc(docRef, projectData);
+            await setDoc(docRef, projectData, { merge: true });
         } else {
             projectData.createdAt = Date.now();
             const colRef = collection(db, 'artifacts', appId, 'public', 'data', 'portfolio');
@@ -486,7 +541,10 @@ window.deleteProject = function(projectId) {
     
     window.showConfirm(msg, async () => {
         try {
-            await deleteDoc(doc(db, 'artifacts', appId, 'public', 'data', 'portfolio', projectId));
+            const docRef = doc(db, 'artifacts', appId, 'public', 'data', 'portfolio', projectId);
+            // 샘플 카드는 코드에 들어 있으므로 삭제 표시를 저장해 숨긴다
+            if (projectId === SAMPLE_PROJECT.id) await setDoc(docRef, { deleted: true }, { merge: true });
+            else await deleteDoc(docRef);
             if(currentOpenProjectId === projectId) window.closeProject();
         } catch(e) {
             console.error("Delete error", e);
