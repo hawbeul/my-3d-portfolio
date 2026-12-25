@@ -14,11 +14,30 @@ const reducedMotion = () => matchMedia('(prefers-reduced-motion: reduce)').match
 // ---------- 조명: 카메라 기준 노멀 이미지 1장으로 계산 ----------
 const MAX_TEXTURE = 2048; // 휴대폰 GPU에서도 안전한 크기
 const IDLE_MS = 3500;
+const SAMPLE_SIDE = 256; // 저장 방식을 판별할 때 쓰는 축소판 크기
+
+// Marmoset은 노멀을 sRGB로 밝혀서 저장한다. 노멀의 길이는 1이어야 하므로, 되돌렸을 때 1에 더 가까우면 밝혀진 이미지다
+export function isBrightened(rgba) {
+    const decode = c => c <= .04045 ? c / 12.92 : ((c + .055) / 1.055) ** 2.4;
+    let asIs = 0, decoded = 0;
+    for (let i = 0; i < rgba.length; i += 4) {
+        if (rgba[i + 3] < 255) continue;
+        const rgb = [rgba[i] / 255, rgba[i + 1] / 255, rgba[i + 2] / 255];
+        const error = read => Math.abs(Math.hypot(...rgb.map(c => read(c) * 2 - 1)) - 1);
+        asIs += error(c => c);
+        decoded += error(decode);
+    }
+    return decoded < asIs;
+}
 
 const FRAGMENT = `precision highp float;
-    uniform vec2 res, light, center; uniform float size, texel; uniform sampler2D map;
+    uniform vec2 res, light, center; uniform float size, texel, brightened; uniform sampler2D map;
     vec4 tex(vec2 uv) { return (uv.x < 0. || uv.y < 0. || uv.x > 1. || uv.y > 1.) ? vec4(.5, .5, 1., 0.) : texture2D(map, uv); }
-    vec3 nrm(vec4 t) { return normalize(t.rgb / max(t.a, .001) * 2. - 1.); }
+    vec3 nrm(vec4 t) {
+        vec3 c = t.rgb / max(t.a, .001);
+        if (brightened > .5) c = mix(c / 12.92, pow((c + .055) / 1.055, vec3(2.4)), step(.04045, c));
+        return normalize(c * 2. - 1.);
+    }
     void main() {
         vec2 p = (gl_FragCoord.xy - center) / size;   // 모델 크기 기준 좌표
         vec2 uv = p + .5;
@@ -74,7 +93,7 @@ function createLight(stage, canvas) {
     if (!gl) throw new Error('WebGL is not available');
     const program = createProgram(gl);
     const uniform = name => gl.getUniformLocation(program, name);
-    const uRes = uniform('res'), uLight = uniform('light'), uCenter = uniform('center'), uSize = uniform('size'), uTexel = uniform('texel');
+    const uRes = uniform('res'), uLight = uniform('light'), uCenter = uniform('center'), uSize = uniform('size'), uTexel = uniform('texel'), uBrightened = uniform('brightened');
 
     gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
     gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
@@ -144,6 +163,12 @@ function createLight(stage, canvas) {
             square.getContext('2d').drawImage(img, (side - w) / 2, (side - h) / 2, w, h);
             gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, square);
             gl.uniform1f(uTexel, 1.5 / side);
+
+            const sample = document.createElement('canvas');
+            sample.width = sample.height = SAMPLE_SIDE;
+            const context = sample.getContext('2d');
+            context.drawImage(square, 0, 0, SAMPLE_SIDE, SAMPLE_SIDE);
+            gl.uniform1f(uBrightened, isBrightened(context.getImageData(0, 0, SAMPLE_SIDE, SAMPLE_SIDE).data) ? 1 : 0);
             ready = true;
             start();
         }
