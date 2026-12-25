@@ -41,7 +41,12 @@ window.toggleLanguage = function() {
         localStorage.setItem('lang', 'en');
     }
     renderProjectsUI(); // 언어 변경 시 갤러리 텍스트 재렌더링
+    populateProjectView(currentOpenProjectId);
 };
+
+function localizedDescription(project) {
+    return (window.isKorean && project.descriptionKo) || project.description || '';
+}
 
 let mainView, projectView;
 
@@ -105,15 +110,10 @@ window.handleAdminLogin = async () => {
         const adminRef = doc(db, 'artifacts', appId, 'public', 'data', 'config', 'admin');
         const adminSnap = await getDoc(adminRef);
         
-        if (!adminSnap.exists()) {
-            await setDoc(adminRef, { uid: resultUser.uid });
-            isAdmin = true;
-            window.showMessage(window.isKorean ? "환영합니다" : "Welcome", window.isKorean ? "이 포트폴리오의 관리자로 등록되었습니다!" : "You are now the Admin!");
-        } else {
-            isAdmin = (adminSnap.data().uid === resultUser.uid);
-            if (!isAdmin) window.showMessage(window.isKorean ? "접근 거부" : "Access Denied", window.isKorean ? "관리자 권한이 없습니다." : "Not authorized.");
-            else window.showMessage(window.isKorean ? "환영합니다" : "Welcome Back", window.isKorean ? "관리자 모드가 활성화되었습니다." : "Admin mode activated.");
-        }
+        // 관리자 문서는 Firebase 콘솔에서만 등록한다
+        isAdmin = adminSnap.exists() && adminSnap.data().uid === resultUser.uid;
+        if (!isAdmin) window.showMessage(window.isKorean ? "접근 거부" : "Access Denied", window.isKorean ? "관리자 권한이 없습니다." : "Not authorized.");
+        else window.showMessage(window.isKorean ? "환영합니다" : "Welcome Back", window.isKorean ? "관리자 모드가 활성화되었습니다." : "Admin mode activated.");
         updateAdminUI();
     } catch (e) {
         console.error("Admin verification failed:", e);
@@ -212,7 +212,7 @@ function renderProjectsUI() {
                 ${adminControls}
                 <div class="aspect-video w-full bg-dark-900 overflow-hidden relative">
                     <div class="absolute inset-0 bg-gradient-to-t from-dark-900 via-dark-900/40 to-transparent z-10 opacity-90 group-hover:opacity-100 transition-opacity duration-300"></div>
-                    <img src="${data.mainImg || 'https://placehold.co/800x600/0d1117/06b6d4?text=No+Image'}" alt="${data.title}" class="w-full h-full object-cover object-center group-hover:scale-105 transition-transform duration-700 ease-in-out">
+                    <img src="${data.mainImg || 'https://placehold.co/800x600/0d1117/06b6d4?text=No+Image'}" alt="${data.title}" class="w-full h-full object-cover object-top group-hover:scale-105 transition-transform duration-700 ease-in-out">
                     <div class="absolute inset-0 z-20 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity duration-300">
                         <span class="bg-dark-900/80 text-white px-6 py-3 rounded-full backdrop-blur-sm border border-white/10 font-medium flex items-center">
                             ${viewTxt}
@@ -222,7 +222,7 @@ function renderProjectsUI() {
                 <div class="absolute bottom-0 left-0 w-full p-8 z-20 translate-y-2 group-hover:translate-y-0 transition-transform duration-300">
                     <span class="text-accent-400 text-xs font-bold uppercase tracking-widest mb-2 block">${data.category || 'Portfolio Piece'}</span>
                     <h3 class="text-2xl font-bold text-white mb-2">${data.title}</h3>
-                    <p class="text-gray-400 text-sm opacity-0 group-hover:opacity-100 transition-opacity duration-300 delay-100 line-clamp-2">${data.description || ''}</p>
+                    <p class="text-gray-400 text-sm opacity-0 group-hover:opacity-100 transition-opacity duration-300 delay-100 line-clamp-2">${localizedDescription(data)}</p>
                 </div>
             </div>
         `;
@@ -248,7 +248,7 @@ function populateProjectView(projectId) {
 
     document.getElementById('pv-category').textContent = data.category || 'Category';
     document.getElementById('pv-title').textContent = data.title || 'Untitled';
-    document.getElementById('pv-desc').textContent = data.description || '';
+    document.getElementById('pv-desc').textContent = localizedDescription(data);
     document.getElementById('pv-main-img').src = data.mainImg || '';
 
     const galleryContainer = document.getElementById('pv-gallery');
@@ -258,7 +258,7 @@ function populateProjectView(projectId) {
             if(!img.url) return;
             galleryContainer.innerHTML += `
                 <div class="group rounded-xl overflow-hidden bg-dark-800 border border-white/5 relative">
-                    <img src="${img.url}" alt="${img.caption}" class="w-full h-auto aspect-video object-cover transition-transform duration-500 group-hover:scale-105">
+                    <img src="${img.url}" alt="${img.caption}" class="w-full h-auto aspect-video object-contain transition-transform duration-500 group-hover:scale-105">
                     <div class="absolute bottom-0 w-full p-4 bg-gradient-to-t from-dark-900 to-transparent">
                         <p class="text-white text-sm font-medium drop-shadow-md">${img.caption || ''}</p>
                     </div>
@@ -376,6 +376,7 @@ window.openEditProject = function(projectId) {
         document.getElementById('project-category-input').value = p.category || '';
         document.getElementById('project-title-input').value = p.title || '';
         document.getElementById('project-desc-input').value = p.description || '';
+        document.getElementById('project-desc-ko-input').value = p.descriptionKo || '';
         
         existingMainImgUrl = p.mainImg || '';
         statusText.textContent = existingMainImgUrl ? (window.isKorean ? "✓ 기존 이미지가 적용되어 있습니다. 변경하려면 새 파일을 업로드하세요." : "✓ Existing image loaded. Upload a new file to replace it.") : "";
@@ -387,6 +388,7 @@ window.openEditProject = function(projectId) {
         document.getElementById('project-category-input').value = '';
         document.getElementById('project-title-input').value = '';
         document.getElementById('project-desc-input').value = '';
+        document.getElementById('project-desc-ko-input').value = '';
         existingMainImgUrl = '';
         statusText.textContent = "";
         window.addGalleryField(); 
@@ -427,6 +429,7 @@ window.saveProject = async function() {
     const category = document.getElementById('project-category-input').value.trim();
     const title = document.getElementById('project-title-input').value.trim();
     const desc = document.getElementById('project-desc-input').value.trim();
+    const descriptionKo = document.getElementById('project-desc-ko-input').value.trim();
     const mainImgFile = document.getElementById('project-mainimg-file').files[0];
     
     if(!title) {
@@ -459,7 +462,7 @@ window.saveProject = async function() {
         }
 
         const projectData = {
-            category, title, description: desc, mainImg: finalMainImgUrl, gallery,
+            category, title, description: desc, descriptionKo, mainImg: finalMainImgUrl, gallery,
             updatedAt: Date.now()
         };
 

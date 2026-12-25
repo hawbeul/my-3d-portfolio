@@ -34,7 +34,7 @@
         ::-webkit-scrollbar-track { background: #06090e; }
         ::-webkit-scrollbar-thumb { background: #161b22; border-radius: 4px; }
         ::-webkit-scrollbar-thumb:hover { background: #06b6d4; }
-        .ambient-glow { position: absolute; width: 700px; height: 700px; background: radial-gradient(circle, rgba(6, 182, 212, 0.08) 0%, rgba(6, 9, 14, 0) 70%); top: -250px; left: 50%; transform: translateX(-50%); z-index: -1; pointer-events: none; }
+        .ambient-glow { position: absolute; width: 700px; max-width: 100%; height: 700px; background: radial-gradient(circle, rgba(6, 182, 212, 0.08) 0%, rgba(6, 9, 14, 0) 70%); top: -250px; left: 50%; transform: translateX(-50%); z-index: -1; pointer-events: none; }
         .view-hidden { opacity: 0; pointer-events: none; position: absolute; width: 100%; visibility: hidden; transition: opacity 0.4s ease-in-out, visibility 0s linear 0.4s; }
         .view-active { opacity: 1; pointer-events: auto; position: relative; visibility: visible; transition: opacity 0.4s ease-in-out; }
         
@@ -53,24 +53,24 @@
                 <div class="flex-shrink-0">
                     <a href="#" onclick="navigateHome(event)" class="text-xl font-bold tracking-wider text-white">GL<span class="text-accent-500">.</span></a>
                 </div>
-                <div class="hidden md:block">
-                    <div class="ml-10 flex items-baseline space-x-8">
-                        <a href="#about" onclick="navigateSection(event, 'about')" class="hover:text-white transition-colors duration-200 px-3 py-2 rounded-md text-sm font-medium"><span class="en">About</span><span class="ko">소개</span></a>
-                        <a href="#portfolio" onclick="navigateSection(event, 'portfolio')" class="hover:text-white transition-colors duration-200 px-3 py-2 rounded-md text-sm font-medium"><span class="en">Portfolio</span><span class="ko">포트폴리오</span></a>
-                        <a href="#contact" onclick="navigateSection(event, 'contact')" class="bg-accent-500 hover:bg-accent-400 text-dark-900 transition-colors duration-200 px-5 py-2 rounded-md text-sm font-bold shadow-[0_0_15px_rgba(6,182,212,0.3)] hover:shadow-[0_0_25px_rgba(34,211,238,0.6)]"><span class="en">Contact</span><span class="ko">연락처</span></a>
+                <div>
+                    <div class="md:ml-10 flex items-baseline space-x-1 md:space-x-8 whitespace-nowrap">
+                        <a href="#about" onclick="navigateSection(event, 'about')" class="hover:text-white transition-colors duration-200 px-1.5 md:px-3 py-2 rounded-md text-sm font-medium"><span class="en">About</span><span class="ko">소개</span></a>
+                        <a href="#portfolio" onclick="navigateSection(event, 'portfolio')" class="hover:text-white transition-colors duration-200 px-1.5 md:px-3 py-2 rounded-md text-sm font-medium"><span class="en">Portfolio</span><span class="ko">포트폴리오</span></a>
+                        <a href="#contact" onclick="navigateSection(event, 'contact')" class="bg-accent-500 hover:bg-accent-400 text-dark-900 transition-colors duration-200 px-3 md:px-5 py-2 rounded-md text-sm font-bold shadow-[0_0_15px_rgba(6,182,212,0.3)] hover:shadow-[0_0_25px_rgba(34,211,238,0.6)]"><span class="en">Contact</span><span class="ko">연락처</span></a>
                         
                         <!-- 다국어 토글 (지구본 아이콘) -->
-                        <button onclick="toggleLanguage()" class="text-sm font-medium text-gray-400 hover:text-white transition-colors duration-200 flex items-center ml-4 border-l border-white/10 pl-8">
-                            <svg class="w-5 h-5 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3.055 11H5a2 2 0 012 2v1a2 2 0 002 2 2 2 0 012 2v2.945M8 3.935V5.5A2.5 2.5 0 0010.5 8h.5a2 2 0 012 2 2 2 0 104 0 2 2 0 012-2h1.064M15 20.488V18a2 2 0 012-2h3.064M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+                        <button onclick="toggleLanguage()" class="text-sm font-medium text-gray-400 hover:text-white transition-colors duration-200 flex items-center md:ml-4 md:border-l border-white/10 pl-2 md:pl-8">
+                            <svg class="max-md:hidden w-5 h-5 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3.055 11H5a2 2 0 012 2v1a2 2 0 002 2 2 2 0 012 2v2.945M8 3.935V5.5A2.5 2.5 0 0010.5 8h.5a2 2 0 012 2 2 2 0 104 0 2 2 0 012-2h1.064M15 20.488V18a2 2 0 012-2h3.064M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
                             <span class="en font-bold">KOR</span>
                             <span class="ko font-bold">ENG</span>
                         </button>
 
-                        <button id="admin-login-btn" onclick="handleAdminLogin()" class="text-sm font-medium text-gray-400 hover:text-white transition-colors duration-200 flex items-center ml-4 border-l border-white/10 pl-8">
+                        <button id="admin-login-btn" onclick="handleAdminLogin()" class="max-md:hidden text-sm font-medium text-gray-400 hover:text-white transition-colors duration-200 flex items-center ml-4 border-l border-white/10 pl-8">
                             <svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 16l-4-4m0 0l4-4m-4 4h14m-5 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h7a3 3 0 013 3v1"></path></svg> 
                             <span class="en">Admin</span><span class="ko">관리자</span>
                         </button>
-                        <button id="admin-logout-btn" onclick="handleAdminLogout()" class="hidden text-sm font-bold text-accent-500 hover:text-accent-400 transition-colors duration-200 flex items-center ml-4 border-l border-white/10 pl-8">
+                        <button id="admin-logout-btn" onclick="handleAdminLogout()" class="hidden max-md:hidden text-sm font-bold text-accent-500 hover:text-accent-400 transition-colors duration-200 flex items-center ml-4 border-l border-white/10 pl-8">
                             <span class="en">Logout</span><span class="ko">로그아웃</span>
                         </button>
                     </div>
@@ -127,7 +127,7 @@
                         </h3>
                         <div class="en">
                             <p class="text-gray-400 leading-relaxed mb-6">
-                                I am an aspiring 3D Character Modeler passionate about bringing digital personas to life. My primary focus lies in <strong class="text-gray-200 font-medium">High-poly sculpting</strong> and creating highly detailed, production-ready <strong class="text-gray-200 font-medium">3D character models</strong> for games and cinematics.
+                                I am a 3D Character Modeler passionate about bringing digital personas to life. My primary focus lies in <strong class="text-gray-200 font-medium">High-poly sculpting</strong> and creating highly detailed, production-ready <strong class="text-gray-200 font-medium">3D character models</strong> for games and cinematics.
                             </p>
                             <p class="text-gray-400 leading-relaxed">
                                 I strive for anatomical accuracy, compelling textures, and optimized topology that meets modern AAA game engine requirements.
@@ -190,8 +190,10 @@
                     <span class="ko">현재 프리랜서 외주 및 정규직 구직 중입니다. 다음 프로젝트에 대해 언제든 편하게 연락해 주세요.</span>
                 </p>
                 <div class="flex flex-col sm:flex-row justify-center gap-4">
-                    <a href="mailto:contact@example.com" class="inline-flex items-center justify-center px-8 py-4 border border-transparent text-base font-bold rounded-md text-dark-900 bg-accent-500 hover:bg-accent-400 transition-all duration-300"><span class="en">Email Me</span><span class="ko">이메일 보내기</span></a>
+                    <a href="mailto:softcovering@naver.com" class="inline-flex items-center justify-center px-8 py-4 border border-transparent text-base font-bold rounded-md text-dark-900 bg-accent-500 hover:bg-accent-400 transition-all duration-300"><span class="en">Email Me</span><span class="ko">이메일 보내기</span></a>
+                    <!-- 이력서 링크가 준비되면 href를 채우고 주석 해제
                     <a href="#" class="inline-flex items-center justify-center px-8 py-4 border border-white/10 text-base font-medium rounded-md text-white bg-dark-800 hover:bg-dark-700 transition-all duration-300"><span class="en">View Resume</span><span class="ko">이력서 보기</span></a>
+                    -->
                 </div>
             </div>
         </section>
@@ -224,7 +226,7 @@
         </div>
 
         <div class="w-full h-auto md:h-[60vh] rounded-2xl overflow-hidden border border-white/10 mb-16 shadow-[0_0_40px_rgba(6,182,212,0.15)] bg-dark-800">
-            <img id="pv-main-img" src="" alt="Main Project Render" class="w-full h-full object-cover">
+            <img id="pv-main-img" src="" alt="Main Project Render" class="w-full h-full object-contain">
         </div>
 
         <div>
@@ -298,8 +300,11 @@
             <p id="main-img-status" class="text-xs text-accent-500 mb-2"></p>
             <input type="file" id="project-mainimg-file" accept="image/*" class="w-full bg-dark-900 border border-white/10 rounded-md p-2 text-white mb-4 focus:border-accent-500 focus:outline-none file:mr-4 file:py-2 file:px-4 file:rounded-md file:border-0 file:text-sm file:font-semibold file:bg-dark-700 file:text-white hover:file:bg-dark-600 cursor-pointer">
             
-            <label class="block text-sm font-medium text-gray-400 mb-1">Description</label>
-            <textarea id="project-desc-input" rows="4" class="w-full bg-dark-900 border border-white/10 rounded-md p-2.5 text-white mb-6 focus:border-accent-500 focus:outline-none" placeholder="Describe the workflow, tools used, etc..."></textarea>
+            <label class="block text-sm font-medium text-gray-400 mb-1">Description (English)</label>
+            <textarea id="project-desc-input" rows="4" class="w-full bg-dark-900 border border-white/10 rounded-md p-2.5 text-white mb-4 focus:border-accent-500 focus:outline-none" placeholder="Describe the workflow, tools used, etc..."></textarea>
+
+            <label for="project-desc-ko-input" class="block text-sm font-medium text-gray-400 mb-1">Description (한국어, 비워두면 영어로 표시)</label>
+            <textarea id="project-desc-ko-input" rows="4" class="w-full bg-dark-900 border border-white/10 rounded-md p-2.5 text-white mb-6 focus:border-accent-500 focus:outline-none" placeholder="작업 과정, 사용 툴 등을 적어주세요"></textarea>
             
             <div class="flex justify-between items-center mb-3">
                 <label class="block text-sm font-medium text-accent-500">Workflow Gallery Images</label>
