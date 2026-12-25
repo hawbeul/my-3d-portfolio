@@ -19,6 +19,7 @@ const auth = getAuth(app);
 
 let isAdmin = false;
 let globalProjects = {};
+let profile = null;
 let currentOpenProjectId = null;
 let unsubscribeProjects = null;
 let unsubscribeProfile = null;
@@ -127,6 +128,7 @@ function updateAdminUI() {
     document.getElementById('admin-login-btn').classList.toggle('hidden', isAdmin);
     document.getElementById('admin-logout-btn').classList.toggle('hidden', !isAdmin);
     document.getElementById('admin-profile-edit').classList.toggle('hidden', !isAdmin);
+    document.getElementById('admin-cover-edit').classList.toggle('hidden', !isAdmin);
     document.getElementById('admin-add-project').classList.toggle('hidden', !isAdmin);
     
     const pvEditBtn = document.getElementById('pv-admin-edit');
@@ -138,11 +140,9 @@ function updateAdminUI() {
 function startListeners() {
     const profileRef = doc(db, 'artifacts', appId, 'public', 'data', 'profile', 'main');
     unsubscribeProfile = onSnapshot(profileRef, (snap) => {
-        if(snap.exists()) {
-            const data = snap.data();
-            if(data.photoUrl) document.getElementById('profilePreview').src = data.photoUrl;
-            document.getElementById('profile-url-input').value = data.photoUrl || '';
-        }
+        profile = snap.data() || {};
+        if(profile.photoUrl) document.querySelectorAll('.profile-photo').forEach(img => { img.src = profile.photoUrl; });
+        renderCover();
     });
 
     const projectsCol = collection(db, 'artifacts', appId, 'public', 'data', 'portfolio');
@@ -153,6 +153,8 @@ function startListeners() {
         projectsArray.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
         globalProjects = {};
         projectsArray.forEach(p => globalProjects[p.id] = p);
+
+        renderCover();
         
         renderProjectsUI();
         
@@ -162,6 +164,12 @@ function startListeners() {
             window.closeProject();
         }
     });
+}
+
+function renderCover() {
+    if (!profile) return; // 배너 지정 여부를 알기 전에 다른 이미지가 잠깐 보이는 것을 막음
+    const url = profile.bannerUrl || Object.values(globalProjects).find(p => p.mainImg)?.mainImg;
+    if (url) document.getElementById('cover').src = url;
 }
 
 function stopListeners() {
@@ -185,45 +193,35 @@ function renderProjectsUI() {
     
     if (projectsArray.length === 0) {
         const emptyTxt = window.isKorean ? "등록된 프로젝트가 없습니다." : "No projects found.";
-        container.innerHTML = `<div class="col-span-1 md:col-span-2 text-center py-10 text-gray-500">${emptyTxt}</div>`;
+        container.innerHTML = `<p class="py-10">${emptyTxt}</p>`;
         return;
     }
 
-    const viewTxt = window.isKorean ? "자세히 보기" : "View Details";
+    container.innerHTML = projectsArray.map(projectCard).join('');
+}
 
-    projectsArray.forEach(data => {
-        const adminControls = isAdmin ? `
-            <div class="absolute top-4 right-4 z-30 flex space-x-2">
-                <button onclick="event.stopPropagation(); window.openEditProject('${data.id}')" class="bg-dark-900/90 text-white p-2.5 rounded-md hover:text-accent-400 hover:bg-dark-800 border border-white/10 shadow-lg transition-all" title="Edit">
-                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"></path></svg>
-                </button>
-                <button onclick="event.stopPropagation(); window.deleteProject('${data.id}')" class="bg-dark-900/90 text-red-400 p-2.5 rounded-md hover:text-red-300 hover:bg-dark-800 border border-white/10 shadow-lg transition-all" title="Delete">
-                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path></svg>
-                </button>
-            </div>
-        ` : '';
+function projectCard(data) {
+    const adminControls = isAdmin ? `
+        <div class="absolute top-3 right-3 z-10 flex gap-2">
+            <button onclick="event.stopPropagation(); window.openEditProject('${data.id}')" class="btn"><iconify-icon icon="lucide:pencil" aria-hidden="true"></iconify-icon>${window.isKorean ? "수정" : "Edit"}</button>
+            <button onclick="event.stopPropagation(); window.deleteProject('${data.id}')" class="btn btn-danger"><iconify-icon icon="lucide:trash-2" aria-hidden="true"></iconify-icon>${window.isKorean ? "삭제" : "Delete"}</button>
+        </div>
+    ` : '';
 
-        const itemHtml = `
-            <div onclick="window.openProject('${data.id}')" class="group relative bg-dark-800 rounded-xl overflow-hidden border border-white/5 transition-all duration-500 hover:-translate-y-2 hover:shadow-[0_20px_50px_rgba(6,182,212,0.2)] hover:border-accent-500/50 cursor-pointer">
-                ${adminControls}
-                <div class="aspect-video w-full bg-dark-900 overflow-hidden relative">
-                    <div class="absolute inset-0 bg-gradient-to-t from-dark-900 via-dark-900/40 to-transparent z-10 opacity-90 group-hover:opacity-100 transition-opacity duration-300"></div>
-                    <img src="${data.mainImg || 'https://placehold.co/800x600/0d1117/06b6d4?text=No+Image'}" alt="${data.title}" class="w-full h-full object-cover object-top group-hover:scale-105 transition-transform duration-700 ease-in-out">
-                    <div class="absolute inset-0 z-20 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity duration-300">
-                        <span class="bg-dark-900/80 text-white px-6 py-3 rounded-full backdrop-blur-sm border border-white/10 font-medium flex items-center">
-                            ${viewTxt}
-                        </span>
-                    </div>
-                </div>
-                <div class="absolute bottom-0 left-0 w-full p-8 z-20 translate-y-2 group-hover:translate-y-0 transition-transform duration-300">
-                    <span class="text-accent-400 text-xs font-bold uppercase tracking-widest mb-2 block">${data.category || 'Portfolio Piece'}</span>
-                    <h3 class="text-2xl font-bold text-white mb-2">${data.title}</h3>
-                    <p class="text-gray-400 text-sm opacity-0 group-hover:opacity-100 transition-opacity duration-300 delay-100 line-clamp-2">${localizedDescription(data)}</p>
-                </div>
+    return `
+        <article onclick="window.openProject('${data.id}')" class="work studio">
+            ${adminControls}
+            <img src="${data.mainImg || 'https://placehold.co/800x800/202024/bebec2?text=No+Image'}" alt="">
+            <div class="work-info">
+                <button class="block text-left text-lg font-semibold text-bright leading-snug">${data.title}</button>
+                <p class="text-sm">${data.category || 'Portfolio Piece'}</p>
+                <div class="work-more"><div class="overflow-hidden">
+                    <p class="text-sm line-clamp-2">${localizedDescription(data)}</p>
+                    <p class="mt-2 flex items-center gap-1.5 text-sm font-semibold text-brand"><iconify-icon icon="lucide:eye" aria-hidden="true"></iconify-icon>${window.isKorean ? "자세히 보기" : "View details"}</p>
+                </div></div>
             </div>
-        `;
-        container.innerHTML += itemHtml;
-    });
+        </article>
+    `;
 }
 
 window.navigateSection = function(e, targetId) {
@@ -247,22 +245,42 @@ function populateProjectView(projectId) {
     document.getElementById('pv-desc').textContent = localizedDescription(data);
     document.getElementById('pv-main-img').src = data.mainImg || '';
 
+    document.getElementById('pv-more').innerHTML = Object.values(globalProjects).filter(p => p.id !== projectId).map(projectCard).join('');
+
     const galleryContainer = document.getElementById('pv-gallery');
     galleryContainer.innerHTML = ''; 
     if (data.gallery && Array.isArray(data.gallery)) {
         data.gallery.forEach(img => {
             if(!img.url) return;
             galleryContainer.innerHTML += `
-                <div class="group rounded-xl overflow-hidden bg-dark-800 border border-white/5 relative">
-                    <img src="${img.url}" alt="${img.caption}" class="w-full h-auto aspect-video object-contain transition-transform duration-500 group-hover:scale-105">
-                    <div class="absolute bottom-0 w-full p-4 bg-gradient-to-t from-dark-900 to-transparent">
-                        <p class="text-white text-sm font-medium drop-shadow-md">${img.caption || ''}</p>
-                    </div>
-                </div>
+                <figure>
+                    <button class="zoomable studio"><img src="${img.url}" alt="${img.caption}" class="block max-w-full mx-auto"><iconify-icon icon="lucide:maximize-2" aria-hidden="true"></iconify-icon></button>
+                    <figcaption class="mt-2.5">${img.caption || ''}</figcaption>
+                </figure>
             `;
         });
     }
 }
+
+// 작품 이미지를 누르면 전체 화면 확대 뷰어(PhotoSwipe)로 연다
+document.getElementById('project-view').addEventListener('click', async (e) => {
+    const clicked = e.target.closest('.zoomable')?.querySelector('img');
+    if (!clicked?.naturalWidth) return;
+
+    const images = [...document.querySelectorAll('.zoomable img')].filter(img => img.naturalWidth);
+    try {
+        const { default: PhotoSwipe } = await import('https://cdn.jsdelivr.net/npm/photoswipe@5.4.4/dist/photoswipe.esm.min.js');
+        new PhotoSwipe({
+            dataSource: images.map(img => ({ src: img.src, width: img.naturalWidth, height: img.naturalHeight, alt: img.alt })),
+            index: images.indexOf(clicked),
+            showHideAnimationType: 'fade',
+            bgOpacity: 0.95
+        }).init();
+    } catch (err) {
+        console.error("Image viewer failed", err);
+        window.open(clicked.src, '_blank', 'noopener');
+    }
+});
 
 window.openProject = function(projectId) {
     currentOpenProjectId = projectId;
@@ -321,11 +339,17 @@ window.showConfirm = function(message, onConfirm) {
     window.openModal('confirm-modal');
 };
 
+window.openProfileModal = function() {
+    document.getElementById('profile-url-input').value = profile?.photoUrl || '';
+    document.getElementById('banner-url-input').value = profile?.bannerUrl || '';
+    window.openModal('profile-modal');
+};
+
 window.saveProfile = async function() {
     if (!auth.currentUser || !isAdmin) return;
     
-    const imageUrl = toImageUrl(document.getElementById('profile-url-input').value);
-    if(!imageUrl) return;
+    const photoUrl = toImageUrl(document.getElementById('profile-url-input').value);
+    const bannerUrl = toImageUrl(document.getElementById('banner-url-input').value);
 
     const btn = document.getElementById('save-profile-btn');
     btn.textContent = window.isKorean ? "저장 중..." : "Saving...";
@@ -333,14 +357,14 @@ window.saveProfile = async function() {
 
     try {
         const profileRef = doc(db, 'artifacts', appId, 'public', 'data', 'profile', 'main');
-        await setDoc(profileRef, { photoUrl: imageUrl }, { merge: true });
+        await setDoc(profileRef, { bannerUrl, ...(photoUrl && { photoUrl }) }, { merge: true });
         
         window.closeModals();
     } catch(e) {
         console.error("Save profile error", e);
-        window.showMessage(window.isKorean ? "오류" : "Error", window.isKorean ? "프로필 사진을 저장할 수 없습니다." : "Could not save the profile picture.");
+        window.showMessage(window.isKorean ? "오류" : "Error", window.isKorean ? "프로필을 저장할 수 없습니다." : "Could not save the profile.");
     } finally {
-        btn.textContent = window.isKorean ? "저장" : "Save Image";
+        btn.textContent = window.isKorean ? "저장" : "Save";
         btn.disabled = false;
     }
 };
@@ -387,18 +411,16 @@ window.openEditProject = function(projectId) {
 window.addGalleryField = function(url = '', caption = '') {
     const container = document.getElementById('gallery-fields-container');
     const div = document.createElement('div');
-    div.className = 'flex flex-col sm:flex-row gap-2 items-center bg-dark-900 p-3 rounded border border-white/10';
+    div.className = 'flex flex-col sm:flex-row gap-2 p-3 bg-panel rounded-lg';
 
     const urlPlace = window.isKorean ? "이미지 주소 (GitHub)" : "Image URL (GitHub)";
     const capPlace = window.isKorean ? "캡션 (예: 와이어프레임 샷)" : "Caption (e.g. Wireframe)";
 
     div.innerHTML = `
-        <input type="text" placeholder="${urlPlace}" aria-label="${urlPlace}" class="gallery-url w-full sm:w-1/2 bg-transparent border border-white/10 rounded-md p-2 text-white focus:border-accent-500 text-sm h-[38px]">
-        <div class="w-full sm:w-1/2 flex gap-2 h-full items-end">
-            <input type="text" placeholder="${capPlace}" aria-label="${capPlace}" class="gallery-cap w-full bg-transparent border border-white/10 rounded-md p-2 text-white focus:border-accent-500 text-sm h-[38px]">
-            <button type="button" onclick="this.parentElement.parentElement.remove()" class="text-gray-500 hover:text-red-400 p-2 transition-colors h-[38px] flex items-center">
-                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path></svg>
-            </button>
+        <input type="text" placeholder="${urlPlace}" aria-label="${urlPlace}" class="gallery-url field sm:!w-1/2">
+        <div class="w-full sm:w-1/2 flex gap-2">
+            <input type="text" placeholder="${capPlace}" aria-label="${capPlace}" class="gallery-cap field">
+            <button type="button" onclick="this.parentElement.parentElement.remove()" class="btn shrink-0"><iconify-icon icon="lucide:trash-2" aria-hidden="true"></iconify-icon>${window.isKorean ? "삭제" : "Remove"}</button>
         </div>
     `;
     div.querySelector('.gallery-url').value = url;
