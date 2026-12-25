@@ -92,7 +92,7 @@
                     <div id="admin-profile-edit" class="hidden absolute inset-0 flex items-center justify-center bg-dark-900/70 opacity-0 group-hover:opacity-100 transition-opacity duration-300 rounded-full cursor-pointer backdrop-blur-[2px]" onclick="openModal('profile-modal')">
                         <div class="flex flex-col items-center text-white">
                             <svg class="w-8 h-8 mb-1 text-accent-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z"></path><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 13a3 3 0 11-6 0 3 3 0 016 0z"></path></svg>
-                            <span class="text-sm font-medium"><span class="en">Upload File</span><span class="ko">업로드</span></span>
+                            <span class="text-sm font-medium"><span class="en">Change Photo</span><span class="ko">사진 변경</span></span>
                         </div>
                     </div>
                 </div>
@@ -271,9 +271,9 @@
         <!-- Profile Edit Modal -->
         <div id="profile-modal" class="hidden bg-dark-800 p-6 rounded-xl border border-white/10 max-w-md w-full mx-4 shadow-2xl">
             <h3 class="text-xl font-bold text-white mb-4"><span class="en">Update Profile Picture</span><span class="ko">프로필 사진 변경</span></h3>
-            <p class="text-xs text-gray-500 mb-4"><span class="en">Select an image file from your computer.</span><span class="ko">컴퓨터에서 이미지 파일을 선택하세요.</span></p>
-            <label class="block text-sm font-medium text-gray-400 mb-1">Local Image File</label>
-            <input type="file" id="profile-file-input" accept="image/*" class="w-full bg-dark-900 border border-white/10 rounded-md p-2 text-white mb-6 focus:border-accent-500 focus:outline-none file:mr-4 file:py-2 file:px-4 file:rounded-md file:border-0 file:text-sm file:font-semibold file:bg-dark-700 file:text-white hover:file:bg-dark-600 cursor-pointer">
+            <p class="text-xs text-gray-500 mb-4"><span class="en">Paste the address of an image in the GitHub image folder.</span><span class="ko">GitHub image 폴더에 있는 이미지의 주소를 붙여 넣으세요.</span></p>
+            <label for="profile-url-input" class="block text-sm font-medium text-gray-400 mb-1">Image URL</label>
+            <input type="text" id="profile-url-input" class="w-full bg-dark-900 border border-white/10 rounded-md p-2.5 text-white mb-6 focus:border-accent-500 focus:outline-none" placeholder="https://github.com/.../blob/main/image/my_render.png">
             <div class="flex justify-end space-x-3">
                 <button onclick="closeModals()" class="px-4 py-2 bg-transparent border border-white/10 hover:bg-dark-700 text-white rounded-md transition-colors"><span class="en">Cancel</span><span class="ko">취소</span></button>
                 <button id="save-profile-btn" onclick="saveProfile()" class="px-4 py-2 bg-accent-500 text-dark-900 rounded-md font-bold hover:bg-accent-400 transition-colors"><span class="en">Save Image</span><span class="ko">저장</span></button>
@@ -296,9 +296,8 @@
                 </div>
             </div>
             
-            <label class="block text-sm font-medium text-gray-400 mb-1">Main Cover Image (Local File)</label>
-            <p id="main-img-status" class="text-xs text-accent-500 mb-2"></p>
-            <input type="file" id="project-mainimg-file" accept="image/*" class="w-full bg-dark-900 border border-white/10 rounded-md p-2 text-white mb-4 focus:border-accent-500 focus:outline-none file:mr-4 file:py-2 file:px-4 file:rounded-md file:border-0 file:text-sm file:font-semibold file:bg-dark-700 file:text-white hover:file:bg-dark-600 cursor-pointer">
+            <label for="project-mainimg-input" class="block text-sm font-medium text-gray-400 mb-1">Main Cover Image URL</label>
+            <input type="text" id="project-mainimg-input" class="w-full bg-dark-900 border border-white/10 rounded-md p-2.5 text-white mb-4 focus:border-accent-500 focus:outline-none" placeholder="https://github.com/.../blob/main/image/my_render.png">
             
             <label class="block text-sm font-medium text-gray-400 mb-1">Description (English)</label>
             <textarea id="project-desc-input" rows="4" class="w-full bg-dark-900 border border-white/10 rounded-md p-2.5 text-white mb-4 focus:border-accent-500 focus:outline-none" placeholder="Describe the workflow, tools used, etc..."></textarea>
@@ -311,7 +310,7 @@
                 <button onclick="addGalleryField()" class="text-xs font-bold bg-dark-700 hover:bg-dark-900 border border-white/10 px-3 py-1 rounded text-white transition-colors">+ Add Image</button>
             </div>
             <div id="gallery-fields-container" class="space-y-3 mb-6 bg-dark-900/50 p-4 rounded-md border border-white/5">
-                <!-- Dynamic fields with File Uploads -->
+                <!-- Dynamic image URL fields -->
             </div>
 
             <div class="flex justify-end space-x-3 mt-6 border-t border-white/10 pt-6">

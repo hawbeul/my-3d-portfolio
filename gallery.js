@@ -1,7 +1,6 @@
 import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
 import { getAuth, signInWithCustomToken, signInAnonymously, GoogleAuthProvider, signInWithPopup, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
 import { getFirestore, doc, getDoc, setDoc, updateDoc, deleteDoc, onSnapshot, collection, addDoc } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
-import { getStorage, ref, uploadBytes, getDownloadURL } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-storage.js";
 
 const appId = typeof __app_id !== 'undefined' ? __app_id : 'demo-portfolio';
 const firebaseConfig = typeof __firebase_config !== 'undefined' ? JSON.parse(__firebase_config) : {
@@ -17,14 +16,12 @@ const firebaseConfig = typeof __firebase_config !== 'undefined' ? JSON.parse(__f
 const app = initializeApp(firebaseConfig);
 const db = getFirestore(app);
 const auth = getAuth(app);
-const storage = getStorage(app); 
 
 let isAdmin = false;
 let globalProjects = {};
 let currentOpenProjectId = null;
 let unsubscribeProjects = null;
 let unsubscribeProfile = null;
-let existingMainImgUrl = ''; 
 
 // 다국어 글로벌 변수 설정 및 초기화
 window.isKorean = localStorage.getItem('lang') === 'ko';
@@ -144,6 +141,7 @@ function startListeners() {
         if(snap.exists()) {
             const data = snap.data();
             if(data.photoUrl) document.getElementById('profilePreview').src = data.photoUrl;
+            document.getElementById('profile-url-input').value = data.photoUrl || '';
         }
     });
 
@@ -173,11 +171,9 @@ function stopListeners() {
     renderProjectsUI();
 }
 
-async function uploadImageToStorage(file, folderPath) {
-    if (!file) return null;
-    const fileRef = ref(storage, `${folderPath}/${Date.now()}_${file.name}`);
-    await uploadBytes(fileRef, file);
-    return await getDownloadURL(fileRef);
+// GitHub 파일 페이지 주소(blob)는 이미지가 아니므로 원본 이미지 주소로 바꾼다
+function toImageUrl(input) {
+    return input.trim().replace(/^https:\/\/github\.com\/([^/]+\/[^/]+)\/blob\//, 'https://raw.githubusercontent.com/$1/');
 }
 
 function renderProjectsUI() {
@@ -328,25 +324,21 @@ window.showConfirm = function(message, onConfirm) {
 window.saveProfile = async function() {
     if (!auth.currentUser || !isAdmin) return;
     
-    const fileInput = document.getElementById('profile-file-input');
-    if(fileInput.files.length === 0) return; 
+    const imageUrl = toImageUrl(document.getElementById('profile-url-input').value);
+    if(!imageUrl) return;
 
     const btn = document.getElementById('save-profile-btn');
-    btn.textContent = window.isKorean ? "업로드 중..." : "Uploading...";
+    btn.textContent = window.isKorean ? "저장 중..." : "Saving...";
     btn.disabled = true;
 
     try {
-        const file = fileInput.files[0];
-        const imageUrl = await uploadImageToStorage(file, 'profile');
-        
         const profileRef = doc(db, 'artifacts', appId, 'public', 'data', 'profile', 'main');
         await setDoc(profileRef, { photoUrl: imageUrl }, { merge: true });
         
         window.closeModals();
-        fileInput.value = ""; 
     } catch(e) {
         console.error("Save profile error", e);
-        window.showMessage(window.isKorean ? "오류" : "Error", window.isKorean ? "이미지를 업로드할 수 없습니다." : "Could not upload profile picture.");
+        window.showMessage(window.isKorean ? "오류" : "Error", window.isKorean ? "프로필 사진을 저장할 수 없습니다." : "Could not save the profile picture.");
     } finally {
         btn.textContent = window.isKorean ? "저장" : "Save Image";
         btn.disabled = false;
@@ -368,9 +360,6 @@ window.openEditProject = function(projectId) {
     document.getElementById('project-id-input').value = projectId || "";
     document.getElementById('gallery-fields-container').innerHTML = '';
     
-    document.getElementById('project-mainimg-file').value = "";
-    const statusText = document.getElementById('main-img-status');
-    
     if (isEdit && globalProjects[projectId]) {
         const p = globalProjects[projectId];
         document.getElementById('project-category-input').value = p.category || '';
@@ -378,8 +367,7 @@ window.openEditProject = function(projectId) {
         document.getElementById('project-desc-input').value = p.description || '';
         document.getElementById('project-desc-ko-input').value = p.descriptionKo || '';
         
-        existingMainImgUrl = p.mainImg || '';
-        statusText.textContent = existingMainImgUrl ? (window.isKorean ? "✓ 기존 이미지가 적용되어 있습니다. 변경하려면 새 파일을 업로드하세요." : "✓ Existing image loaded. Upload a new file to replace it.") : "";
+        document.getElementById('project-mainimg-input').value = p.mainImg || '';
         
         if (p.gallery && Array.isArray(p.gallery)) {
             p.gallery.forEach(g => window.addGalleryField(g.url, g.caption));
@@ -389,36 +377,32 @@ window.openEditProject = function(projectId) {
         document.getElementById('project-title-input').value = '';
         document.getElementById('project-desc-input').value = '';
         document.getElementById('project-desc-ko-input').value = '';
-        existingMainImgUrl = '';
-        statusText.textContent = "";
+        document.getElementById('project-mainimg-input').value = '';
         window.addGalleryField(); 
     }
     
     window.openModal('project-modal');
 };
 
-window.addGalleryField = function(existingUrl = '', caption = '') {
+window.addGalleryField = function(url = '', caption = '') {
     const container = document.getElementById('gallery-fields-container');
     const div = document.createElement('div');
     div.className = 'flex flex-col sm:flex-row gap-2 items-center bg-dark-900 p-3 rounded border border-white/10';
-    div.dataset.existingUrl = existingUrl; 
 
-    const msgTxt = window.isKorean ? "✓ 기존 이미지가 적용됨. 새 파일 선택시 교체됩니다." : "✓ Existing image attached. Select new to replace.";
-    const existingText = existingUrl ? `<div class="text-xs text-accent-500 mb-1 truncate w-full">${msgTxt}</div>` : '';
+    const urlPlace = window.isKorean ? "이미지 주소 (GitHub)" : "Image URL (GitHub)";
     const capPlace = window.isKorean ? "캡션 (예: 와이어프레임 샷)" : "Caption (e.g. Wireframe)";
 
     div.innerHTML = `
-        <div class="w-full sm:w-1/2 flex flex-col justify-end h-full">
-            ${existingText}
-            <input type="file" accept="image/*" class="gallery-file text-sm text-gray-400 file:mr-3 file:py-1.5 file:px-3 file:rounded-md file:border-0 file:text-xs file:font-semibold file:bg-dark-700 file:text-white hover:file:bg-dark-600 cursor-pointer">
-        </div>
+        <input type="text" placeholder="${urlPlace}" aria-label="${urlPlace}" class="gallery-url w-full sm:w-1/2 bg-transparent border border-white/10 rounded-md p-2 text-white focus:border-accent-500 text-sm h-[38px]">
         <div class="w-full sm:w-1/2 flex gap-2 h-full items-end">
-            <input type="text" placeholder="${capPlace}" value="${caption}" class="gallery-cap w-full bg-transparent border border-white/10 rounded-md p-2 text-white focus:border-accent-500 text-sm h-[38px]">
+            <input type="text" placeholder="${capPlace}" aria-label="${capPlace}" class="gallery-cap w-full bg-transparent border border-white/10 rounded-md p-2 text-white focus:border-accent-500 text-sm h-[38px]">
             <button type="button" onclick="this.parentElement.parentElement.remove()" class="text-gray-500 hover:text-red-400 p-2 transition-colors h-[38px] flex items-center">
                 <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path></svg>
             </button>
         </div>
     `;
+    div.querySelector('.gallery-url').value = url;
+    div.querySelector('.gallery-cap').value = caption;
     container.appendChild(div);
 };
 
@@ -430,7 +414,7 @@ window.saveProject = async function() {
     const title = document.getElementById('project-title-input').value.trim();
     const desc = document.getElementById('project-desc-input').value.trim();
     const descriptionKo = document.getElementById('project-desc-ko-input').value.trim();
-    const mainImgFile = document.getElementById('project-mainimg-file').files[0];
+    const mainImg = toImageUrl(document.getElementById('project-mainimg-input').value);
     
     if(!title) {
         window.showMessage(window.isKorean ? "입력 확인" : "Validation", window.isKorean ? "프로젝트 제목은 필수입니다." : "Project title is required.");
@@ -438,31 +422,21 @@ window.saveProject = async function() {
     }
 
     const btn = document.getElementById('save-project-btn');
-    btn.textContent = window.isKorean ? "저장 중..." : "Uploading & Saving...";
+    btn.textContent = window.isKorean ? "저장 중..." : "Saving...";
     btn.disabled = true;
 
     try {
-        let finalMainImgUrl = existingMainImgUrl; 
-        if (mainImgFile) {
-            finalMainImgUrl = await uploadImageToStorage(mainImgFile, 'portfolio');
-        }
-
         const gallery = [];
         const fields = document.getElementById('gallery-fields-container').children;
         
         for(let i=0; i<fields.length; i++) {
-            const fileInput = fields[i].querySelector('.gallery-file');
+            const gUrl = toImageUrl(fields[i].querySelector('.gallery-url').value);
             const gCap = fields[i].querySelector('.gallery-cap').value.trim();
-            let gUrl = fields[i].dataset.existingUrl || '';
-
-            if (fileInput.files.length > 0) {
-                gUrl = await uploadImageToStorage(fileInput.files[0], 'portfolio_gallery');
-            }
             if(gUrl) gallery.push({ url: gUrl, caption: gCap });
         }
 
         const projectData = {
-            category, title, description: desc, descriptionKo, mainImg: finalMainImgUrl, gallery,
+            category, title, description: desc, descriptionKo, mainImg, gallery,
             updatedAt: Date.now()
         };
 
