@@ -37,6 +37,9 @@ let isAdmin = false;
 let globalProjects = {};
 let profile = null;
 let currentOpenProjectId = null;
+let viewer = null;      // 열려 있는 확대 뷰어
+let listScroll = 0;     // 작품을 열기 전 목록의 스크롤 위치
+let viewTimer;
 let unsubscribeProjects = null;
 let unsubscribeProfile = null;
 
@@ -179,6 +182,8 @@ function startListeners() {
             populateProjectView(currentOpenProjectId);
         } else if (currentOpenProjectId && !globalProjects[currentOpenProjectId]) {
             window.closeProject();
+        } else if (globalProjects[history.state?.project]) {
+            showProject(history.state.project); // 상세 화면에서 새로고침한 경우
         }
     });
 }
@@ -310,12 +315,19 @@ document.getElementById('project-view').addEventListener('click', async (e) => {
     const images = [...document.querySelectorAll('.zoomable img')].filter(img => img.naturalWidth);
     try {
         const { default: PhotoSwipe } = await import('https://cdn.jsdelivr.net/npm/photoswipe@5.4.4/dist/photoswipe.esm.min.js');
-        new PhotoSwipe({
+        if (viewer || !currentOpenProjectId) return; // 불러오는 동안 이미 열렸거나 작품을 닫은 경우
+        viewer = new PhotoSwipe({
             dataSource: images.map(img => ({ src: img.src, width: img.naturalWidth, height: img.naturalHeight, alt: img.alt })),
             index: images.indexOf(clicked),
             showHideAnimationType: 'fade',
             bgOpacity: 0.95
-        }).init();
+        });
+        viewer.on('close', () => {
+            viewer = null;
+            if (history.state?.viewer) history.back();
+        });
+        viewer.init();
+        history.pushState({ project: currentOpenProjectId, viewer: true }, ''); // 뒤로 가기로 뷰어만 닫히게 한다
     } catch (err) {
         console.error("Image viewer failed", err);
         window.open(clicked.src, '_blank', 'noopener');
@@ -323,30 +335,53 @@ document.getElementById('project-view').addEventListener('click', async (e) => {
 });
 
 window.openProject = function(projectId) {
+    listScroll = scrollY;
+    history.scrollRestoration = 'manual'; // 화면이 바뀌기 전에 브라우저가 먼저 스크롤을 옮기지 않게 한다
+    history.pushState({ project: projectId }, '');
+    showProject(projectId);
+};
+
+window.closeProject = function(callback) {
+    history.go(history.state?.viewer ? -2 : -1);
+    hideProject(callback);
+};
+
+// 뒤로 가기와 앞으로 가기
+window.addEventListener('popstate', ({ state }) => {
+    if (!state?.viewer) viewer?.close();
+    if (state?.project === currentOpenProjectId) return;
+    if (globalProjects[state?.project]) showProject(state.project);
+    else if (currentOpenProjectId) hideProject();
+});
+
+function showProject(projectId) {
     currentOpenProjectId = projectId;
     populateProjectView(projectId);
     mainView.classList.remove('view-active');
     mainView.classList.add('view-hidden');
-    setTimeout(() => {
+    clearTimeout(viewTimer);
+    viewTimer = setTimeout(() => {
         window.scrollTo({ top: 0, behavior: 'instant' });
         projectView.classList.remove('view-hidden');
         projectView.classList.add('view-active');
     }, 400); 
-};
+}
 
-window.closeProject = function(callback) {
+function hideProject(callback) {
     currentOpenProjectId = null;
     projectView.classList.remove('view-active');
     projectView.classList.add('view-hidden');
-    setTimeout(() => {
+    clearTimeout(viewTimer);
+    viewTimer = setTimeout(() => {
         setLight();
         renderVideo('');
         mainView.classList.remove('view-hidden');
         mainView.classList.add('view-active');
         if(callback && typeof callback === 'function') callback();
+        else if (listScroll) window.scrollTo({ top: listScroll, behavior: 'instant' });
         else document.getElementById('portfolio').scrollIntoView({ behavior: 'instant' });
     }, 400);
-};
+}
 
 window.openModal = function(modalId) {
     document.getElementById('modal-backdrop').classList.remove('hidden');
