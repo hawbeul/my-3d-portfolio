@@ -7,7 +7,7 @@ const items = [...stage.querySelectorAll('li')];
 
 const CAMERA = 1600, PITCH = .42;       // 카메라 거리(px)와 내려다보는 각도
 const TURN = Math.PI * 2, ORBIT_MS = 80000; // 한 바퀴 도는 시간. 모두 같아야 로고끼리 겹치지 않는다
-const INNER = .46;                      // 가장 바깥 궤도를 1로 봤을 때 가장 안쪽 궤도의 크기
+const INNER = .52;                      // 가장 바깥 궤도를 1로 봤을 때 가장 안쪽 궤도의 크기
 const LABEL_GAP = 10, LABEL_HEIGHT = 26;
 
 // 아이콘 그림의 면마다 두께를 준다. 나중에 그려진 면(글자 등)일수록 조금 더 튀어나온다
