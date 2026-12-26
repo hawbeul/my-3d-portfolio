@@ -12,8 +12,19 @@
 
     <link href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css" rel="stylesheet">
     <link href="https://cdn.jsdelivr.net/npm/photoswipe@5.4.4/dist/photoswipe.css" rel="stylesheet" integrity="sha384-IfxC36XL/toUyJ939C73PcgMuRzAZuIzZxE38drsmO5p6jD7ei+Zx/1oA/0l8ysE" crossorigin="anonymous">
+    <script>
+        // 공개 아이콘 모음에 없거나(Marmoset) 흐림 효과 때문에 입체로 만들 수 없는(Gemini) 로고를 직접 등록한다
+        window.IconifyPreload = { prefix: 'custom', icons: {
+            marmoset: { width: 256, height: 256, body: '<path fill="#222" d="M109 5.7C80.8 10.1,57.5 21.2,40.2 38.5C21.3 57.4,10.5 93.1,13.8 125.8C15 137.9,18 150.8,20.6 154.8C21.9 156.8,21.9 157,20 157C16 157,13 161.4,13 167.1C13 181.9,20.1 188.5,35.6 188.2C42.5 188,42.8 188.2,48.9 197.4C50.9 200.4,56.4 206.3,61.1 210.7C70.4 219.2,75 224.2,79.7 230.7L82.7 234.9 87.1 230.4C89.5 228,91.7 226,92 226C92.4 226,95.4 230.8,98.8 236.8C102.1 242.7,105.6 248.4,106.4 249.5C107.9 251.5,107.9 251.5,108 249.3C108 248,109.4 246,111.6 244.3C113.6 242.8,118.1 239.1,121.7 236.1C125.2 233.2,128.2 230.9,128.4 231.1C128.5 231.3,131 234.3,133.8 237.7L138.9 243.9 142.3 237.7C146.5 230.3,149 227.8,155 225.1C161.1 222.3,161.4 222.4,163.5 227C166.1 232.8,166.4 232.7,171 226.1C176.9 217.3,186.1 210.9,189.9 213C192.5 214.4,194.1 212.8,204.3 198.9L212.8 187.4 218.9 187.8C230.6 188.6,237.8 183.8,240.1 173.6C242.1 164.5,238.9 157,233 157C231.4 157,231.6 155.9,234.7 147.3C250.9 102,243 61.9,213.2 37.9C194.5 22.8,170.9 11.7,148 7C138.8 5.1,117.1 4.4,109 5.7"/><path fill="#f04" fill-rule="evenodd" d="M114 15C101 16.6,85.1 21.9,69.5 29.8C39.4 44.9,26 69.9,24.3 114C23.5 137,25.6 148,32.5 156.2C36.2 160.5,35.5 163.1,30.1 165.1L25.8 166.7 29.1 168C33.3 169.7,34.1 170.9,32.9 173.1C31.4 176,31.2 175.9,41.8 177.5C47.2 178.4,50.4 181.6,53.1 189.1C55.2 194.7,63.1 203.1,70.7 207.5C72.4 208.5,76 212.6,78.6 216.7C81.3 220.7,83.7 224,84 224C84.3 224,85.8 222.4,87.3 220.5C88.8 218.6,90.7 217,91.5 217C94.4 217,99.1 222.4,103 230.3C105.3 234.8,107.3 238.6,107.5 238.9C107.8 239.1,111 236.5,114.6 233C126.7 221.7,130.2 220.7,134.4 227C137.1 231,139 232.1,139 229.6C139 228.9,140.7 226.5,142.8 224.3C147.9 219,167 212.6,167 216.1C167 217.3,172.9 213.1,181.4 205.7C186.5 201.2,190.9 199.8,190.3 202.8C189.3 207.5,198.3 197.4,206.5 184.7C211 177.7,211.8 176.9,214.3 177.3C216.6 177.6,217 177.3,217 175.3C217 172.9,221 168,223 168C223.6 168,223.1 166.7,222 165.2C220.1 162.6,220 162.2,221.4 158.8C224.2 152.3,231 127,232.6 117.2C239.1 79,222.7 48.4,185.4 29.3C163 17.8,135.3 12.3,114 15M80 109.6C71.5 111.9,69 115.1,66.9 126.1C63.6 144.2,73.2 157.5,90.7 158.9C105.5 160.2,107.4 162.6,107.5 180.5C107.5 194.1,108.3 196.4,113.7 198.7C118 200.5,121.6 199.7,125.1 196.4L127.8 193.9 130.5 196.4C134.2 199.8,138.1 200.5,142.4 198.5C147.6 196,149 191.5,148.3 179.9C147.4 164.7,151.4 159,163 159C177.2 159,185.1 152.8,188.6 138.8C191.2 128.8,187.4 114.8,181.2 111.6C174.1 108,163.4 107.2,152.6 109.5C144.7 111.2,142 113.2,135.9 122.2C129.2 132,126.2 132.1,120 123.1C115.5 116.4,110.7 111.3,108.2 110.6C98.7 107.8,88 107.5,80 109.6M87.5 132.2C81.2 133.4,80.5 134.1,82.3 137.6C87.7 148,97.7 151.4,107.8 146.4L113 143.8 108.5 138C102.9 130.8,99.7 129.9,87.5 132.2M152.8 132.3C150.6 133.3,143 142,143 143.6C143 143.9,145.5 145.3,148.6 146.7C158.2 151.1,166.4 148.4,172.7 138.9C175.8 134.1,175.4 133.5,167.6 132.1C160.1 130.7,156.2 130.8,152.8 132.3"/>' },
+            gemini: { width: 16, height: 16, body: '<defs><linearGradient id="gemini" x1="3" x2="13" y1="13" y2="3" gradientUnits="userSpaceOnUse"><stop offset=".2" stop-color="#4893fc"/><stop offset=".75" stop-color="#969dff"/><stop offset="1" stop-color="#bd99fe"/></linearGradient></defs><path fill="url(#gemini)" d="M15 8.014A7.457 7.457 0 0 0 8.014 15h-.028A7.456 7.456 0 0 0 1 8.014v-.028A7.456 7.456 0 0 0 7.986 1h.028A7.457 7.457 0 0 0 15 7.986z"/>' }
+        } };
+    </script>
     <script src="https://cdn.jsdelivr.net/npm/iconify-icon@3.0.5/dist/iconify-icon.min.js" integrity="sha384-AHF+HMl7n6rnxpGtc0m1GC4gbze5HBukSLiGcfXpNnyu/iwLzDYpWj03Gv0z6WgU" crossorigin="anonymous" defer></script>
     <script src="https://cdn.tailwindcss.com"></script>
+    <script type="importmap">
+        { "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.188.0/build/three.module.min.js", "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.188.0/examples/jsm/",
+            "https://cdn.jsdelivr.net/npm/three@0.188.0/build/three.core.js": "https://cdn.jsdelivr.net/npm/three@0.188.0/build/three.core.min.js" } }
+    </script>
 
     <script>
         // 색상과 모서리는 ArtStation 기준
@@ -92,6 +103,19 @@
         #pv-stage-names button:hover, #pv-stage-names [aria-pressed=true] { color: #26bbff; }
         #pv-stage-names [aria-pressed=true] { font-weight: 700; }
 
+        /* 사용 툴 태양계: 3D가 준비되면(.ready) 목록의 이름만 남아 로고를 따라다닌다 */
+        #tools { position: relative; height: clamp(40rem, 48vw, 43rem); overflow: hidden; }
+        #tools canvas { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; transition: opacity .5s; -webkit-mask-image: linear-gradient(transparent, #000 5rem, #000 calc(100% - 4rem), transparent); mask-image: linear-gradient(transparent, #000 5rem, #000 calc(100% - 4rem), transparent); }
+        #tools ul { height: 100%; display: flex; flex-wrap: wrap; align-content: center; justify-content: center; row-gap: 3rem; }
+        #tools li { flex: 0 0 12.5%; display: flex; flex-direction: column; align-items: center; gap: 1rem; text-align: center; line-height: 1.3; transition: color .2s, opacity .3s; }
+        #tools li:first-child { flex-basis: 100%; font-size: 1.25rem; font-weight: 700; }
+        #tools li:hover { color: #26bbff; }
+        #tools iconify-icon { font-size: clamp(3rem, 7vw, 6rem); transition: opacity .5s; }
+        #tools li:first-child iconify-icon { font-size: clamp(5.25rem, 14vw, 12rem); }
+        #tools.ready canvas { opacity: 1; }
+        #tools.ready li { position: absolute; top: 0; left: 0; white-space: nowrap; }
+        #tools.ready iconify-icon { position: absolute; bottom: 100%; left: 50%; translate: -50%; transform-origin: bottom; opacity: 0; }
+
         .view-hidden { opacity: 0; pointer-events: none; position: absolute; width: 100%; visibility: hidden; transition: opacity 0.4s ease-in-out, visibility 0s linear 0.4s; animation: collapse 0s linear 0.4s forwards; }
         /* 사라진 뒤 높이를 없애 화면 아래에 빈 공간이 남지 않게 함 */
         @keyframes collapse { to { height: 0; min-height: 0; padding: 0; overflow: hidden; } }
@@ -105,6 +129,7 @@
         body:not(.ko) .ko { display: none !important; }
 
         @media (max-width: 1023px) { #pv-compare { height: auto; aspect-ratio: 1; } }
+        @media (max-width: 767px) { #tools li { flex-basis: 25%; font-size: .875rem; } }
         @media (prefers-reduced-motion: reduce) {
             html { scroll-behavior: auto !important; }
             * { transition-duration: 0s !important; }
@@ -169,30 +194,31 @@
 
         <!-- About Section -->
         <section id="about" class="scroll-mt-16 bg-panel py-16 md:py-20">
-            <div class="max-w-[90rem] mx-auto px-4 sm:px-6 grid lg:grid-cols-[1fr_24rem] gap-x-20 gap-y-12">
-                <div>
-                    <h2 class="text-2xl font-bold text-bright mb-5"><span class="en">About</span><span class="ko">소개</span></h2>
-                    <div class="en max-w-[65ch] space-y-4 text-lg">
-                        <p>I am a 3D Character Modeler passionate about bringing digital personas to life. My primary focus lies in <strong class="font-semibold text-bright">High-poly sculpting</strong> and creating highly detailed, production-ready <strong class="font-semibold text-bright">3D character models</strong> for games and cinematics.</p>
-                        <p>I strive for anatomical accuracy, compelling textures, and optimized topology that meets modern AAA game engine requirements.</p>
-                    </div>
-                    <div class="ko max-w-[42em] space-y-4 text-lg">
-                        <p>저는 가상의 캐릭터에 생명력을 불어넣는 3D 캐릭터 모델러입니다. 주로 <strong class="font-semibold text-bright">하이폴리곤 스컬프팅</strong>과 게임 및 시네마틱에 적합한 디테일한 <strong class="font-semibold text-bright">3D 캐릭터 모델</strong>을 제작하는 데 집중하고 있습니다.</p>
-                        <p>저는 해부학적 정확성, 매력적인 텍스처, 그리고 현대 AAA 게임 엔진의 요구사항을 충족하는 최적화된 토폴로지를 추구합니다.</p>
-                    </div>
+            <div class="max-w-[90rem] mx-auto px-4 sm:px-6">
+                <h2 class="text-2xl font-bold text-bright mb-5"><span class="en">About</span><span class="ko">소개</span></h2>
+                <div class="en grid lg:grid-cols-2 gap-x-20 gap-y-4 text-lg">
+                    <p>I am a 3D Character Modeler passionate about bringing digital personas to life. My primary focus lies in <strong class="font-semibold text-bright">High-poly sculpting</strong> and creating highly detailed, production-ready <strong class="font-semibold text-bright">3D character models</strong> for games and cinematics.</p>
+                    <p>I strive for anatomical accuracy, compelling textures, and optimized topology that meets modern AAA game engine requirements.</p>
                 </div>
-                <div>
-                    <h2 class="text-2xl font-bold text-bright mb-5"><span class="en">Software</span><span class="ko">사용 툴</span></h2>
-                    <ul class="flex flex-wrap gap-2 font-medium text-bright [&>li]:flex [&>li]:items-center [&>li]:gap-2.5 [&>li]:bg-raised [&>li]:rounded-lg [&>li]:px-3.5 [&>li]:py-2.5 [&_iconify-icon]:text-[1.5rem]">
-                        <li><iconify-icon icon="file-icons:zbrush" aria-hidden="true"></iconify-icon>ZBrush</li>
-                        <li><iconify-icon icon="devicon:3dsmax" aria-hidden="true"></iconify-icon>3ds Max</li>
-                        <li><iconify-icon icon="devicon:maya" aria-hidden="true"></iconify-icon>Maya</li>
-                        <li><iconify-icon icon="devicon:blender" aria-hidden="true"></iconify-icon>Blender</li>
-                        <li><iconify-icon icon="thesvg-color:substance-3d-painter" aria-hidden="true"></iconify-icon>Substance Painter</li>
-                        <li><iconify-icon icon="devicon:photoshop" aria-hidden="true"></iconify-icon>Photoshop</li>
-                        <li><iconify-icon icon="lucide:box" aria-hidden="true"></iconify-icon>Marmoset Toolbag</li>
-                    </ul>
+                <div class="ko grid lg:grid-cols-2 gap-x-20 gap-y-4 text-lg">
+                    <p>저는 가상의 캐릭터에 생명력을 불어넣는 3D 캐릭터 모델러입니다. 주로 <strong class="font-semibold text-bright">하이폴리곤 스컬프팅</strong>과 게임 및 시네마틱에 적합한 디테일한 <strong class="font-semibold text-bright">3D 캐릭터 모델</strong>을 제작하는 데 집중하고 있습니다.</p>
+                    <p>저는 해부학적 정확성, 매력적인 텍스처, 그리고 현대 AAA 게임 엔진의 요구사항을 충족하는 최적화된 토폴로지를 추구합니다.</p>
                 </div>
+                <h2 class="text-2xl font-bold text-bright mt-14 md:mt-16"><span class="en">Software</span><span class="ko">사용 툴</span></h2>
+            </div>
+            <div id="tools">
+                <canvas aria-hidden="true"></canvas>
+                <ul class="max-w-[90rem] mx-auto px-2 sm:px-6 font-medium text-bright">
+                    <li><iconify-icon icon="file-icons:zbrush" aria-hidden="true"></iconify-icon>ZBrush</li>
+                    <li><iconify-icon icon="devicon:3dsmax" aria-hidden="true"></iconify-icon>3ds Max</li>
+                    <li><iconify-icon icon="devicon:maya" aria-hidden="true"></iconify-icon>Maya</li>
+                    <li><iconify-icon icon="devicon:blender" aria-hidden="true"></iconify-icon>Blender</li>
+                    <li><iconify-icon icon="thesvg-color:substance-3d-painter" aria-hidden="true"></iconify-icon>Substance Painter</li>
+                    <li><iconify-icon icon="devicon:photoshop" aria-hidden="true"></iconify-icon>Photoshop</li>
+                    <li><iconify-icon icon="custom:marmoset" aria-hidden="true"></iconify-icon>Marmoset Toolbag</li>
+                    <li><iconify-icon icon="logos:claude-icon" aria-hidden="true"></iconify-icon>Claude</li>
+                    <li><iconify-icon icon="custom:gemini" aria-hidden="true"></iconify-icon>Gemini</li>
+                </ul>
             </div>
         </section>
 
@@ -398,5 +424,6 @@
 
     <!-- 외부 자바스크립트 파일 연결 -->
     <script type="module" src="gallery.js"></script>
+    <script type="module" src="tools.js"></script>
 </body>
 </html>

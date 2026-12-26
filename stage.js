@@ -9,7 +9,7 @@ export function parseSpecs(text = '') {
     return text.split('\n').map(line => line.match(/^\s*([^:：]+?)\s*[:：]\s*(.+?)\s*$/)?.slice(1)).filter(Boolean);
 }
 
-const reducedMotion = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+export const reducedMotion = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 // ---------- 조명: 카메라 기준 노멀 이미지 1장으로 계산 ----------
 const MAX_TEXTURE = 2048; // 휴대폰 GPU에서도 안전한 크기
